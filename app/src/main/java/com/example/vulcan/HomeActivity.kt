@@ -106,17 +106,17 @@ class HomeActivity : AppCompatActivity() {
             }
             override fun onTabUnselected(tab: TabLayout.Tab) {}
             override fun onTabReselected(tab: TabLayout.Tab) {}
-        })
+            })
 
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.notasVisibles.collect { notas ->
-                    adapter.submitList(notas)
-                    binding.tvVacio.text = if (viewModel.soloFavoritas.value)
-                        "Aún no tienes notas favoritas.\nToca la estrella de una nota para añadirla."
-                    else
-                        "Aún no tienes notas.\nCrea una o pídeselo al asistente."
-                    binding.tvVacio.visibility = if (notas.isEmpty()) View.VISIBLE else View.GONE
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    viewModel.notasVisibles.collect { notas ->
+                        adapter.submitList(notas)
+                        binding.tvVacio.text = if (viewModel.soloFavoritas.value)
+                            "Aún no tienes notas favoritas.\nToca la estrella de una nota para añadirla."
+                        else
+                            "Aún no tienes notas.\nCrea una o pídeselo al asistente."
+                        binding.tvVacio.visibility = if (notas.isEmpty()) View.VISIBLE else View.GONE
                 }
             }
         }

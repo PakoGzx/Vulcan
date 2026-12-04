@@ -1,8 +1,15 @@
 package com.example.vulcan
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
@@ -10,6 +17,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.credentials.Credential
 import androidx.credentials.CredentialManager
@@ -34,6 +42,28 @@ class MainActivity : AppCompatActivity() {
     private lateinit var auth : FirebaseAuth
     private lateinit var credentialManager: CredentialManager
     private lateinit var btnGoogle : ImageButton
+
+    // ---- SENSOR DE LUZ ----
+    private val sensorManager by lazy { getSystemService(Context.SENSOR_SERVICE) as SensorManager }
+    private val sensorLuz by lazy { sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT) }
+    private var temaClaro: Boolean? = null   // null = aún no se ha aplicado ningún tema
+
+    companion object {
+        private const val UMBRAL_OSCURO = 30f   // lux: por debajo de esto -> tema oscuro
+        private const val UMBRAL_CLARO = 100f   // lux: por encima de esto -> tema claro
+    }
+
+    private val listenerLuz = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            val lux = event.values[0]
+            when {
+                lux >= UMBRAL_CLARO && temaClaro != true -> aplicarTema(true)
+                lux <= UMBRAL_OSCURO && temaClaro != false -> aplicarTema(false)
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +91,7 @@ class MainActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
         credentialManager = CredentialManager.create(this)
 
-        // Crear evento para abrir la actividad de registr
+        // Crear evento para abrir la actividad de registro
         tvCrearCuenta.setOnClickListener {
             val intent = Intent(this, RegistroActivity::class.java)
             startActivity(intent)
@@ -80,6 +110,52 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+    }
+
+    // ---- CICLO DE VIDA: registrar y liberar el sensor ----
+    override fun onResume() {
+        super.onResume()
+        sensorLuz?.let {
+            sensorManager.registerListener(listenerLuz, it, SensorManager.SENSOR_DELAY_NORMAL)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        sensorManager.unregisterListener(listenerLuz)
+    }
+
+    // ---- CAMBIO DE TEMA SEGÚN LA LUZ ----
+    private fun aplicarTema(claro: Boolean) {
+        temaClaro = claro
+
+        val fondo = findViewById<View>(R.id.fondo)
+        val titulo = findViewById<TextView>(R.id.tvTitulo)
+        val card = findViewById<View>(R.id.layoutCard)
+        val tvInicio = findViewById<TextView>(R.id.tvInicioSesion)
+        val tvOtra = findViewById<TextView>(R.id.tvOtraForma)
+
+        if (claro) {
+            fondo.setBackgroundColor(Color.parseColor("#F5EDED"))
+            titulo.setTextColor(Color.parseColor("#9A2C2C"))
+            card.setBackgroundResource(R.drawable.gradient_cardview_claro)
+            val texto = Color.parseColor("#2B1B1B")
+            tvInicio.setTextColor(texto)
+            tvOtra.setTextColor(texto)
+            btnLogin.setTextColor(texto)
+            tvCrearCuenta.setTextColor(Color.parseColor("#9A2C2C"))
+        } else {
+            fondo.setBackgroundColor(Color.parseColor("#211B1B"))
+            titulo.setTextColor(Color.parseColor("#9A2C2C"))
+            card.setBackgroundResource(R.drawable.gradient_cardview)
+            tvInicio.setTextColor(Color.WHITE)
+            tvOtra.setTextColor(Color.WHITE)
+            btnLogin.setTextColor(Color.WHITE)
+            tvCrearCuenta.setTextColor(Color.parseColor("#F88787"))
+        }
+
+        // Iconos de la barra de estado legibles en cada tema
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = claro
     }
 
     //METODO PARA INICIAR SESION
@@ -180,7 +256,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 5. MÉTODO PARA INICIAR SESIÓN
+    // 5. MÉTODO PARA INICIAR SESIÓN CON GOOGLE
     private fun iniciarSesionGoogle(){
         btnGoogle.isEnabled = false
 
@@ -200,7 +276,7 @@ class MainActivity : AppCompatActivity() {
                     request = solicitud
                 )
 
-                //Procesar credenciales para ver si el suuario entre o no entra
+                //Procesar credenciales para ver si el usuario entra o no entra
                 procesarCredencial(resultado.credential)
 
             } catch (e : GetCredentialException) {

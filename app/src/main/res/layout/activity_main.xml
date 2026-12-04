@@ -8,11 +8,13 @@
     tools:context=".MainActivity">
 
     <View
+        android:id="@+id/fondo"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="#211B1B"/>
 
     <TextView
+        android:id="@+id/tvTitulo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Vulcan"
@@ -37,6 +39,7 @@
         android:background="@drawable/gradient_cardview">
 
         <LinearLayout
+            android:id="@+id/layoutCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
@@ -45,6 +48,7 @@
             android:background="@drawable/gradient_cardview">
 
             <TextView
+                android:id="@+id/tvInicioSesion"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="15dp"
@@ -109,6 +113,7 @@
                 android:textStyle="bold"/>
 
             <TextView
+                android:id="@+id/tvOtraForma"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Ingresar de otra forma"
