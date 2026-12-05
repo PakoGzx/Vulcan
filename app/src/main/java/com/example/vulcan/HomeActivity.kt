@@ -27,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import com.facebook.login.LoginManager
 import com.example.vulcan.data.model.Nota
 import com.example.vulcan.data.repository.NotasRepository
 import com.example.vulcan.databinding.ActivityHomeBinding
@@ -106,17 +107,17 @@ class HomeActivity : AppCompatActivity() {
             }
             override fun onTabUnselected(tab: TabLayout.Tab) {}
             override fun onTabReselected(tab: TabLayout.Tab) {}
-            })
+        })
 
-            lifecycleScope.launch {
-                repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    viewModel.notasVisibles.collect { notas ->
-                        adapter.submitList(notas)
-                        binding.tvVacio.text = if (viewModel.soloFavoritas.value)
-                            "Aún no tienes notas favoritas.\nToca la estrella de una nota para añadirla."
-                        else
-                            "Aún no tienes notas.\nCrea una o pídeselo al asistente."
-                        binding.tvVacio.visibility = if (notas.isEmpty()) View.VISIBLE else View.GONE
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.notasVisibles.collect { notas ->
+                    adapter.submitList(notas)
+                    binding.tvVacio.text = if (viewModel.soloFavoritas.value)
+                        "Aún no tienes notas favoritas.\nToca la estrella de una nota para añadirla."
+                    else
+                        "Aún no tienes notas.\nCrea una o pídeselo al asistente."
+                    binding.tvVacio.visibility = if (notas.isEmpty()) View.VISIBLE else View.GONE
                 }
             }
         }
@@ -177,9 +178,9 @@ class HomeActivity : AppCompatActivity() {
         cerrandoSesion = true
 
         auth.signOut()
+        LoginManager.getInstance().logOut()
         SesionManager.cerrar(this)
         NotasRepository.get(this).limpiar()
-        chatViewModel.limpiarChat()
 
         lifecycleScope.launch {
             try {

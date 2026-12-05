@@ -31,6 +31,13 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingExcept
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.launch
+import com.facebook.CallbackManager
+import com.facebook.FacebookCallback
+import com.facebook.FacebookException
+import com.facebook.login.LoginManager
+import com.facebook.login.LoginResult
+import com.google.firebase.auth.FacebookAuthProvider
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 
 class MainActivity : AppCompatActivity() {
 
@@ -47,6 +54,10 @@ class MainActivity : AppCompatActivity() {
     private val sensorManager by lazy { getSystemService(Context.SENSOR_SERVICE) as SensorManager }
     private val sensorLuz by lazy { sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT) }
     private var temaClaro: Boolean? = null   // null = aún no se ha aplicado ningún tema
+
+    // Facebook
+    private lateinit var btnFacebook : View
+    private val callbackManager = CallbackManager.Factory.create()
 
     companion object {
         private const val UMBRAL_OSCURO = 30f   // lux: por debajo de esto -> tema oscuro
@@ -90,6 +101,13 @@ class MainActivity : AppCompatActivity() {
         btnGoogle = findViewById(R.id.btnGoogle)
         auth = FirebaseAuth.getInstance()
         credentialManager = CredentialManager.create(this)
+
+        btnFacebook = findViewById(R.id.btnFacebook)
+        configurarFacebook()
+
+        btnFacebook.setOnClickListener {
+            iniciarSesionFacebook()
+        }
 
         // Crear evento para abrir la actividad de registro
         tvCrearCuenta.setOnClickListener {
@@ -288,6 +306,72 @@ class MainActivity : AppCompatActivity() {
                     "Error: ${e::class.java.simpleName}",
                     Toast.LENGTH_LONG
                 ).show()
+            }
+        }
+    }
+
+    // ---- INICIO DE SESIÓN CON FACEBOOK ----
+    private fun configurarFacebook() {
+        LoginManager.getInstance().registerCallback(callbackManager,
+            object : FacebookCallback<LoginResult> {
+                override fun onSuccess(result: LoginResult) {
+                    autenticarFirebaseFacebook(result.accessToken.token)
+                }
+
+                override fun onCancel() {
+                    btnFacebook.isEnabled = true
+                    Toast.makeText(this@MainActivity, "Inicio cancelado", Toast.LENGTH_SHORT).show()
+                }
+
+                override fun onError(error: FacebookException) {
+                    btnFacebook.isEnabled = true
+                    Log.e("VulcanFacebook", "Facebook: ${error.message}", error)
+                    Toast.makeText(this@MainActivity, "Error con Facebook", Toast.LENGTH_SHORT).show()
+                }
+            })
+    }
+
+    private fun iniciarSesionFacebook() {
+        btnFacebook.isEnabled = false
+        LoginManager.getInstance().logInWithReadPermissions(
+            this, callbackManager, listOf("email", "public_profile")
+        )
+    }
+
+    private fun autenticarFirebaseFacebook(token: String) {
+        val credencial = FacebookAuthProvider.getCredential(token)
+
+        auth.signInWithCredential(credencial).addOnCompleteListener(this) { tarea ->
+            if (tarea.isSuccessful) {
+                val usuario = auth.currentUser
+                // Algunas cuentas de Facebook no comparten correo
+                val correo = usuario?.email ?: "${usuario?.uid}@facebook.local"
+
+                val usuarioIdLocal = dbHelper.obtenerOCrearUsuarioGoogle(
+                    correo = correo,
+                    nombre = usuario?.displayName
+                )
+
+                if (usuarioIdLocal != null) {
+                    SesionManager.guardar(this, usuarioIdLocal)
+                    Toast.makeText(this, "Bienvenido ${usuario?.displayName ?: ""}", Toast.LENGTH_SHORT).show()
+                    val intent = Intent(this, HomeActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
+                } else {
+                    btnFacebook.isEnabled = true
+                    Toast.makeText(this, "No se pudo vincular la cuenta en local", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                btnFacebook.isEnabled = true
+                LoginManager.getInstance().logOut()
+                Log.e("VulcanFacebook", "Firebase: ${tarea.exception?.message}", tarea.exception)
+                val mensaje = if (tarea.exception is FirebaseAuthUserCollisionException)
+                    "Ese correo ya está registrado con otro método (ej. Google)"
+                else "Error al iniciar con Firebase"
+                Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show()
             }
         }
     }

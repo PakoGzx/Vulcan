@@ -35,6 +35,12 @@ class RegistroActivity : AppCompatActivity() {
         btnRegistrar.setOnClickListener {
             registrarUsuario()
         }
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
     }
 
     //METODO PARA REGISTRAR UN USUARIO
@@ -62,11 +68,5 @@ class RegistroActivity : AppCompatActivity() {
             Toast.makeText(this, "Registro Fallido", Toast.LENGTH_SHORT).show()
         }
 
-
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
     }
 }

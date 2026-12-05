@@ -19,7 +19,9 @@ import kotlinx.coroutines.launch
 
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repo = ChatRepository(ChatDao(DatabaseHelper.getInstance(application)))
+    private val repo = ChatRepository(
+        ChatDao(DatabaseHelper.getInstance(application), SesionManager.usuarioId(application))
+    )
 
     private val _estado = MutableStateFlow(ChatUiState())
     val estado: StateFlow<ChatUiState> = _estado.asStateFlow()

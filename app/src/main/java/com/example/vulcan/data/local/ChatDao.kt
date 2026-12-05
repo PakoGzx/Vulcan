@@ -6,9 +6,10 @@ import com.example.vulcan.data.model.MensajeChat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class ChatDao(private val helper: SQLiteOpenHelper) {
+class ChatDao(private val helper: SQLiteOpenHelper, private val usuarioId: Long) {
     suspend fun insertar(mensaje: MensajeChat): Long = withContext(Dispatchers.IO) {
         val valores = ContentValues().apply {
+            put(ChatTable.COL_USUARIO, usuarioId)
             put(ChatTable.COL_ROL, mensaje.rol)
             put(ChatTable.COL_TEXTO, mensaje.texto)
             put(ChatTable.COL_FECHA, mensaje.fecha)
@@ -20,7 +21,9 @@ class ChatDao(private val helper: SQLiteOpenHelper) {
         val lista = mutableListOf<MensajeChat>()
         helper.readableDatabase.query(
             ChatTable.NOMBRE,
-            null, null, null, null, null,
+            null,
+            "${ChatTable.COL_USUARIO} = ?", arrayOf(usuarioId.toString()),
+            null, null,
             "${ChatTable.COL_FECHA} ASC, ${ChatTable.COL_ID} ASC"
         ).use { cursor ->
             val iId = cursor.getColumnIndexOrThrow(ChatTable.COL_ID)
@@ -42,6 +45,8 @@ class ChatDao(private val helper: SQLiteOpenHelper) {
     }
 
     suspend fun borrarTodos(): Int = withContext(Dispatchers.IO) {
-        helper.writableDatabase.delete(ChatTable.NOMBRE, null, null)
+        helper.writableDatabase.delete(
+            ChatTable.NOMBRE, "${ChatTable.COL_USUARIO} = ?", arrayOf(usuarioId.toString())
+        )
     }
 }
